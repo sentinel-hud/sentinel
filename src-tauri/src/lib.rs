@@ -722,16 +722,35 @@ fn login_command(state: State<'_, Shared>, config_dir: String) -> String {
 fn inherit_login_path() {
     #[cfg(unix)]
     {
+        const MARK: &str = "__SENTINEL_PATH__";
         let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
-        if let Ok(out) = std::process::Command::new(shell)
-            .args(["-l", "-c", "printf %s \"$PATH\""])
+        // Interactive too, so PATH edits that live in ~/.zshrc / ~/.bashrc count;
+        // markers fence the value off from anything the rc files print.
+        let shell_path = std::process::Command::new(shell)
+            .args(["-i", "-l", "-c", &format!("printf '{MARK}%s{MARK}' \"$PATH\"")])
+            .stdin(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
             .output()
-        {
-            let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if out.status.success() && !path.is_empty() {
-                // SAFETY: called once at startup before any other thread exists.
-                unsafe { std::env::set_var("PATH", path) };
+            .ok()
+            .and_then(|out| {
+                let s = String::from_utf8_lossy(&out.stdout).into_owned();
+                s.split(MARK).nth(1).map(str::to_string)
+            })
+            .filter(|p| !p.is_empty())
+            .or_else(|| std::env::var("PATH").ok())
+            .unwrap_or_default();
+        let mut dirs: Vec<std::path::PathBuf> = std::env::split_paths(&shell_path).collect();
+        if let Some(home) = std::env::var_os("HOME").map(std::path::PathBuf::from) {
+            for extra in [".local/bin", ".claude/local"] {
+                let d = home.join(extra);
+                if !dirs.contains(&d) {
+                    dirs.push(d);
+                }
             }
+        }
+        if let Ok(path) = std::env::join_paths(dirs) {
+            // SAFETY: called once at startup before any other thread exists.
+            unsafe { std::env::set_var("PATH", path) };
         }
     }
 }
