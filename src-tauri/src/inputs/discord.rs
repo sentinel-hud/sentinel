@@ -179,7 +179,7 @@ async fn session(state: &Shared, input_id: &str, cfg: &DiscordConfig) -> Result<
                             }
                             Some("MESSAGE_CREATE") => {
                                 let channel_id = d["channel_id"].as_str().unwrap_or_default();
-                                if d["author"]["id"].as_str() == Some(bot_id.as_str()) {
+                                if d["guild_id"].is_null() || d["author"]["id"].as_str() == Some(bot_id.as_str()) {
                                     continue;
                                 }
                                 let watched = cfg.channel_ids.iter().any(|c| c.trim() == channel_id);
@@ -189,12 +189,11 @@ async fn session(state: &Shared, input_id: &str, cfg: &DiscordConfig) -> Result<
                                     && d["author"]["id"].as_str() != Some(me)
                                     && (d["mentions"].as_array().into_iter().flatten().any(|m| m["id"].as_str() == Some(me))
                                         || d["content"].as_str().is_some_and(|c| c.contains(&format!("<@{me}>"))));
-                                let is_dm = d["guild_id"].is_null();
-                                if !(watched || mentioned || (cfg.mentions && is_dm)) {
+                                if !(watched || mentioned) {
                                     continue;
                                 }
                                 let Some(input) = state.config().inputs.into_iter().find(|i| i.id == input_id) else { return Ok(()) };
-                                let channel = if is_dm { Some("DM".to_string()) } else { channels.get(channel_id).cloned() };
+                                let channel = channels.get(channel_id).cloned();
                                 if let Some(mut item) = message_item(&input, d, channel) {
                                     if mentioned {
                                         item.title = Some("Mention".into());

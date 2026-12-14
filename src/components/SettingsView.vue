@@ -773,7 +773,7 @@ async function save() {
             @change="input.source.channelIds = list(($event.target as HTMLInputElement).value)"
           />
         </label>
-        <label class="check"><input v-model="input.source.mentions" type="checkbox" /> Messages that mention me, and DMs to the bot</label>
+        <label class="check"><input v-model="input.source.mentions" type="checkbox" /> Messages that mention me</label>
       </template>
 
       <template v-else>
