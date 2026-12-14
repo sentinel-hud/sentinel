@@ -1389,7 +1389,7 @@ impl Gh {
                 json!({
                     "reviews": q("is:open is:pr review-requested:@me"),
                     "mine": q("is:open is:pr author:@me"),
-                    "assigned": q("is:open is:issue assignee:@me"),
+                    "assigned": q("is:open assignee:@me"),
                     "mentioned": q("is:open mentions:@me -assignee:@me -author:@me"),
                     "unassigned": q("is:open is:issue no:assignee"),
                     "reviewed": q("is:open is:pr reviewed-by:@me -author:@me -review-requested:@me"),
@@ -1434,11 +1434,17 @@ impl Gh {
                 rereviews.push(item);
             }
         }
+        // Your own PRs are under "mine"; ones you review stay under reviews.
+        let assigned: Vec<Item> = parse_search(&data["assigned"])
+            .into_iter()
+            .filter(|i| !(i.kind == "pr" && i.author.eq_ignore_ascii_case(&login)))
+            .filter(|i| !reviews.iter().chain(&rereviews).any(|r| r.url == i.url))
+            .collect();
         Ok(Overview {
             reviews,
             rereviews,
             my_prs: parse_search(&data["mine"]),
-            assigned: parse_search(&data["assigned"]),
+            assigned,
             mentioned,
             unassigned: parse_search(&data["unassigned"]),
             views: Vec::new(),

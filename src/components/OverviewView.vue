@@ -148,7 +148,7 @@ const columns = computed<Card[][]>(() => {
     }),
     section({ key: "mentioned", title: "Mentions", hint: "Mentions you have not answered yet", items: o.mentioned }),
     ...inboxCards.value.map((input): Card => ({ key: input.id, type: "inbox", input })),
-    section({ key: "assigned", title: "Assigned to you", hint: "Open issues on your plate", items: o.assigned }),
+    section({ key: "assigned", title: "Assigned to you", hint: "Open issues on your plate, and others' PRs assigned to you", items: o.assigned }),
     { key: "runs", type: "runs" },
   );
   if (o.nextRelease.length)

@@ -7,7 +7,7 @@ A native desktop app (macOS, Linux, Windows; Tauri 2 + Vue 3) that shows what ne
 For each target (an org such as `fleetyards`, or a repo such as `fleetyards/fleetyards`):
 
 - **Reviews** — open PRs waiting on your review, then PRs to **re-review**: someone else's open PR you reviewed or commented on, without a new review request, that got new commits or replies from people since your latest review or comment. PRs you approved are left out.
-- **Assigned to you** — open issues assigned to you
+- **Assigned to you** — open issues assigned to you, and other people's PRs assigned to you (unless they are already under Reviews)
 - **Your pull requests** — with CI, review and merge state; ones ready to merge (green, approved, no conflict, not already on auto-merge or in the queue) come first, then ones with failing checks, a conflict or changes requested
   - **Recently merged** under them: your PRs merged into the default branch in the last day, with the CI of their merge commit. *Broke main* means the merge commit failed, the commit before passed, and the branch has not been green since; otherwise *was red*, *green again*, *CI running* or *green*. Red and running merges stay for three days.
 - **Mentions** — open items mentioning you that are not yours, until you comment or review after the latest mention (bots and items already in review requests are left out)
