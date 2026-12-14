@@ -233,7 +233,9 @@ async fn prepare_worktree(
     if path.exists() {
         let _ = git(&base, &["worktree", "remove", "--force", &path_s]).await;
         if path.exists() {
-            std::fs::remove_dir_all(&path)?;
+            remove_dir_retrying(&path)
+                .await
+                .with_context(|| format!("removing the leftover worktree {path_s}"))?;
         }
         let _ = git(&base, &["worktree", "prune"]).await;
     }
@@ -300,6 +302,23 @@ async fn prepare_worktree(
     );
     let setup = Some(checkout.setup).filter(|s| !s.trim().is_empty());
     Ok((path, setup))
+}
+
+/// Processes left behind by an interrupted setup can keep writing into the
+/// tree for a few seconds, which makes a single pass fail with ENOTEMPTY.
+async fn remove_dir_retrying(path: &Path) -> std::io::Result<()> {
+    let mut attempt = 0;
+    loop {
+        match std::fs::remove_dir_all(path) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) if attempt >= 5 => return Err(e),
+            Err(_) => {
+                attempt += 1;
+                tokio::time::sleep(std::time::Duration::from_secs(attempt)).await;
+            }
+        }
+    }
 }
 
 /// Where this repo keeps its worktrees: the configured dir, else the common
